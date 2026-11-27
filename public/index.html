@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CoreEngine Environment Tool</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f1419;
+        --panel: #1a222c;
+        --text: #e8eef5;
+        --muted: #9aa7b5;
+        --line: #2b3642;
+        --accent: #3d8bfd;
+        --warn: #d4a017;
+        --danger: #e35d6a;
+        --ok: #3fbf7f;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+        font-weight: 600;
+        margin: 0 0 0.35rem;
+      }
+      p.lead {
+        color: var(--muted);
+        margin: 0 0 1.25rem;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 1rem 1.1rem;
+        margin-bottom: 1rem;
+      }
+      h2 {
+        font-size: 0.95rem;
+        margin: 0 0 0.75rem;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+      }
+      label {
+        display: grid;
+        gap: 0.25rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      input[type="text"] {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 0.45rem 0.6rem;
+        min-width: 14rem;
+      }
+      button {
+        background: var(--accent);
+        color: white;
+        border: 0;
+        border-radius: 6px;
+        padding: 0.5rem 0.85rem;
+        cursor: pointer;
+        font-weight: 500;
+      }
+      button.secondary {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--text);
+      }
+      button.danger {
+        background: var(--danger);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 0.15rem 0.55rem;
+        font-size: 0.75rem;
+        border: 1px solid var(--line);
+      }
+      .pill.ok {
+        color: var(--ok);
+        border-color: var(--ok);
+      }
+      .pill.warn {
+        color: var(--warn);
+        border-color: var(--warn);
+      }
+      .pill.bad {
+        color: var(--danger);
+        border-color: var(--danger);
+      }
+      ul.checks {
+        list-style: none;
+        padding: 0;
+        margin: 0.5rem 0 0;
+        display: grid;
+        gap: 0.35rem;
+      }
+      ul.checks li {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      pre {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.75rem;
+        overflow: auto;
+        max-height: 28rem;
+        font-size: 0.8rem;
+      }
+      .error {
+        color: var(--danger);
+        white-space: pre-wrap;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CoreEngine Environment Tool</h1>
+      <p class="lead">
+        Seed sandbox from production, review configuration differences, deploy
+        configuration only (no business data) to production.
+      </p>
+
+      <section>
+        <h2>Status</h2>
+        <div class="row">
+          <button id="refreshStatus" type="button">Refresh</button>
+          <span id="statusPills"></span>
+        </div>
+        <pre id="statusOut">Loading…</pre>
+      </section>
+
+      <section>
+        <h2>1. Seed sandbox</h2>
+        <p class="hint">
+          Applies production configuration to the sandbox. Optionally copy
+          selected objects and related objects (FK remap). Deploy never copies
+          these rows back.
+        </p>
+        <div class="row" style="margin-top: 0.75rem">
+          <label>
+            Root object
+            <input id="rootEntity" type="text" placeholder="item" value="item" />
+          </label>
+          <button id="loadRelations" class="secondary" type="button">
+            Load related
+          </button>
+          <button id="seedConfig" class="secondary" type="button">
+            Config only
+          </button>
+          <button id="seedAll" type="button">Seed config + records</button>
+        </div>
+        <ul id="entityChecks" class="checks"></ul>
+        <label style="margin-top: 0.75rem">
+          <span>
+            <input id="confirmSensitive" type="checkbox" />
+            Confirm sensitive objects (users, messages, files, audit)
+          </span>
+        </label>
+        <pre id="seedOut"></pre>
+      </section>
+
+      <section>
+        <h2>2. Diff sandbox → production</h2>
+        <div class="row">
+          <button id="runDiff" type="button">Compare</button>
+          <span id="diffPills"></span>
+        </div>
+        <pre id="diffOut"></pre>
+      </section>
+
+      <section>
+        <h2>3. Deploy configuration to production</h2>
+        <p class="hint">
+          Whole snapshot only. Blocked when kernel migrations differ. No
+          business records are written.
+        </p>
+        <div class="row" style="margin-top: 0.75rem">
+          <button id="deploy" class="danger" type="button" disabled>
+            Confirm deploy
+          </button>
+        </div>
+        <pre id="deployOut"></pre>
+        <p id="error" class="error"></p>
+      </section>
+    </main>
+    <script>
+      const selected = new Set(['item_group', 'variant', 'item'])
+      let lastDiff = null
+
+      function showError(error) {
+        document.getElementById('error').textContent = error || ''
+      }
+
+      async function api(path, options = {}) {
+        showError('')
+        const response = await fetch(path, {
+          headers: { 'Content-Type': 'application/json' },
+          ...options,
+        })
+        const body = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          throw new Error(body.error || response.statusText)
+        }
+        return body
+      }
+
+      function renderChecks(suggestions = []) {
+        const root = document.getElementById('rootEntity').value.trim()
+        if (root) selected.add(root)
+        const entities = new Set([...selected])
+        for (const item of suggestions) entities.add(item.entity)
+        const list = document.getElementById('entityChecks')
+        list.innerHTML = ''
+        for (const entity of [...entities].sort()) {
+          const li = document.createElement('li')
+          const id = `ent-${entity}`
+          li.innerHTML = `<input type="checkbox" id="${id}" ${
+            selected.has(entity) ? 'checked' : ''
+          } /><label for="${id}">${entity}</label>`
+          const input = li.querySelector('input')
+          input.addEventListener('change', () => {
+            if (input.checked) selected.add(entity)
+            else selected.delete(entity)
+          })
+          list.appendChild(li)
+        }
+      }
+
+      async function refreshStatus() {
+        const status = await api('/api/status')
+        document.getElementById('statusOut').textContent = JSON.stringify(
+          status,
+          null,
+          2,
+        )
+        const pills = []
+        pills.push(
+          `<span class="pill ${
+            status.production.health.ok ? 'ok' : 'bad'
+          }">production</span>`,
+        )
+        pills.push(
+          `<span class="pill ${
+            status.sandbox.health.environment === 'sandbox' ? 'ok' : 'warn'
+          }">sandbox env=${status.sandbox.health.environment || '?'}</span>`,
+        )
+        document.getElementById('statusPills').innerHTML = pills.join(' ')
+      }
+
+      async function loadRelations() {
+        const root = document.getElementById('rootEntity').value.trim()
+        const body = await api('/api/relations', {
+          method: 'POST',
+          body: JSON.stringify({ root, selected: [...selected] }),
+        })
+        for (const name of body.selected || []) selected.add(name)
+        renderChecks(body.suggestions || [])
+      }
+
+      async function seed(configOnly) {
+        const payload = {
+          configOnly,
+          entities: configOnly ? [] : [...selected],
+          confirmSensitive: document.getElementById('confirmSensitive').checked,
+        }
+        const result = await api('/api/seed', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        })
+        document.getElementById('seedOut').textContent = JSON.stringify(
+          result,
+          null,
+          2,
+        )
+      }
+
+      function renderDiff(report) {
+        lastDiff = report
+        const canDeploy =
+          report.kernel?.ok &&
+          report.counts.added + report.counts.changed + report.counts.removed > 0
+        document.getElementById('deploy').disabled = !canDeploy
+        const pills = []
+        pills.push(
+          `<span class="pill ${report.kernel?.ok ? 'ok' : 'bad'}">${
+            report.kernel?.ok ? 'kernel match' : 'kernel blocked'
+          }</span>`,
+        )
+        pills.push(
+          `<span class="pill">+${report.counts.added} ~${report.counts.changed} -${report.counts.removed}</span>`,
+        )
+        if (report.destructive?.length) {
+          pills.push(
+            `<span class="pill warn">destructive ${report.destructive.length}</span>`,
+          )
+        }
+        document.getElementById('diffPills').innerHTML = pills.join(' ')
+        const lines = []
+        if (!report.kernel?.ok) {
+          lines.push(`KERNEL: ${report.kernel.message}`)
+          if (report.kernel.extra?.length) {
+            lines.push(`  ${report.kernel.extra.join(', ')}`)
+          }
+        }
+        for (const change of report.changes || []) {
+          lines.push(`[${change.kind}] ${change.section} ${change.key}`)
+        }
+        document.getElementById('diffOut').textContent =
+          lines.join('\n') || 'No differences'
+      }
+
+      async function runDiff() {
+        renderDiff(await api('/api/diff'))
+      }
+
+      async function deploy() {
+        if (!lastDiff?.kernel?.ok) {
+          throw new Error('Kernel migrations must match before deploy')
+        }
+        if (
+          lastDiff.destructive?.length &&
+          !window.confirm(
+            `Deploy includes ${lastDiff.destructive.length} destructive change(s). Continue?`,
+          )
+        ) {
+          return
+        }
+        if (
+          !window.confirm(
+            'Deploy the whole sandbox configuration snapshot to production? Business records will not change.',
+          )
+        ) {
+          return
+        }
+        const result = await api('/api/deploy', {
+          method: 'POST',
+          body: JSON.stringify({ confirm: true }),
+        })
+        document.getElementById('deployOut').textContent = JSON.stringify(
+          result,
+          null,
+          2,
+        )
+        await runDiff()
+      }
+
+      function bind(id, fn) {
+        document.getElementById(id).addEventListener('click', () => {
+          fn().catch((error) => showError(error.message || String(error)))
+        })
+      }
+
+      bind('refreshStatus', refreshStatus)
+      bind('loadRelations', loadRelations)
+      bind('seedConfig', () => seed(true))
+      bind('seedAll', () => seed(false))
+      bind('runDiff', runDiff)
+      bind('deploy', deploy)
+
+      renderChecks()
+      refreshStatus().catch((error) => showError(error.message || String(error)))
+    </script>
+  </body>
+</html>
