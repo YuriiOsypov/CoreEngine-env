@@ -5,12 +5,86 @@ function str(value: unknown): string {
   return value == null ? '' : String(value).trim()
 }
 
+/** Drop apply-time string length defaults that production often omits. */
+function normalizeOptions(options: unknown): unknown {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) return options
+  const out: Record<string, unknown> = { ...(options as Record<string, unknown>) }
+  if (out.length === 255) delete out.length
+  if (out.maxLength === 255) delete out.maxLength
+  return Object.keys(out).length ? out : undefined
+}
+
+function normalizeField(field: unknown): unknown {
+  if (!field || typeof field !== 'object' || Array.isArray(field)) return field
+  const out: Record<string, unknown> = { ...(field as Record<string, unknown>) }
+  if ('options' in out) {
+    const options = normalizeOptions(out.options)
+    if (options === undefined) delete out.options
+    else out.options = options
+  }
+  return out
+}
+
+function normalizeEntity(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row }
+  if (Array.isArray(out.fields)) {
+    out.fields = out.fields.map((field) => normalizeField(field))
+  }
+  return out
+}
+
+function normalizeLayout(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row }
+  // Instance ids differ across DBs; identity is the layoutKey().
+  delete out.settingId
+  if (out.payload && typeof out.payload === 'object' && !Array.isArray(out.payload)) {
+    const payload = { ...(out.payload as Record<string, unknown>) }
+    delete payload.__meta
+    if (payload.name == null) delete payload.name
+    out.payload = payload
+  }
+  return out
+}
+
+function normalizeDocTemplate(row: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...row }
+  // Apply/export sometimes yields null vs {} for empty JSON maps.
+  for (const key of ['body', 'fieldMapping', 'field_mapping']) {
+    const value = out[key]
+    if (value == null) delete out[key]
+    else if (
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      Object.keys(value as object).length === 0
+    ) {
+      delete out[key]
+    }
+  }
+  return out
+}
+
+function normalizeRow(section: string, row: Record<string, unknown>): Record<string, unknown> {
+  if (section === 'entities' || section === 'platformEntities') return normalizeEntity(row)
+  if (
+    section === 'layouts' ||
+    section === 'navigation' ||
+    section === 'reports'
+  ) {
+    return normalizeLayout(row)
+  }
+  if (section === 'docTemplates') return normalizeDocTemplate(row)
+  return row
+}
+
 function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, item) => {
+    if (item == null) return undefined
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item
     const sorted: Record<string, unknown> = {}
     for (const key of Object.keys(item as Record<string, unknown>).sort()) {
-      sorted[key] = (item as Record<string, unknown>)[key]
+      const next = (item as Record<string, unknown>)[key]
+      if (next == null) continue
+      sorted[key] = next
     }
     return sorted
   })
@@ -59,7 +133,9 @@ function diffMaps(
       changes.push({ section, key, kind: 'added' })
       continue
     }
-    if (stableJson(left.get(key)) !== stableJson(row)) {
+    const leftNorm = normalizeRow(section, left.get(key)!)
+    const rightNorm = normalizeRow(section, row)
+    if (stableJson(leftNorm) !== stableJson(rightNorm)) {
       changes.push({ section, key, kind: 'changed' })
     }
   }

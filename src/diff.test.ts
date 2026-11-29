@@ -74,4 +74,95 @@ describe('diffSnapshots', () => {
     } as ConfigSnapshot & { records: unknown })
     expect('records' in cleaned).toBe(false)
   })
+
+  it('ignores apply-time string length option defaults', () => {
+    const report = diffSnapshots(
+      emptySnap({
+        entities: [
+          {
+            apiName: 'contact',
+            fields: [
+              {
+                apiName: 'messenger',
+                options: {
+                  length: 255,
+                  maxLength: 255,
+                  choices: [{ text: 'Viber', value: 'viber' }],
+                },
+              },
+            ],
+          },
+        ],
+      }),
+      emptySnap({
+        entities: [
+          {
+            apiName: 'contact',
+            fields: [
+              {
+                apiName: 'messenger',
+                options: { choices: [{ text: 'Viber', value: 'viber' }] },
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    expect(report.counts.changed).toBe(0)
+    expect(report.counts.added).toBe(0)
+  })
+
+  it('treats null and empty doc template fieldMapping as equal', () => {
+    const report = diffSnapshots(
+      emptySnap({
+        docTemplates: [
+          { collection: 'item_price', name: 'Price List Template v2', fieldMapping: {} },
+        ],
+      }),
+      emptySnap({
+        docTemplates: [
+          {
+            collection: 'item_price',
+            name: 'Price List Template v2',
+            fieldMapping: null,
+          },
+        ],
+      }),
+    )
+    expect(report.counts.changed).toBe(0)
+  })
+
+  it('ignores layout __meta / null name noise', () => {
+    const report = diffSnapshots(
+      emptySnap({
+        layouts: [
+          {
+            entityApiName: 'quote',
+            groupKey: 'list',
+            subGroup: 'default',
+            settingId: 'sand-id',
+            payload: {
+              name: 'Default',
+              __meta: { settingId: 'sand-id', name: null },
+              columns: [],
+            },
+          },
+        ],
+      }),
+      emptySnap({
+        layouts: [
+          {
+            entityApiName: 'quote',
+            groupKey: 'list',
+            subGroup: 'default',
+            settingId: 'prod-id',
+            payload: { name: 'Default', columns: [] },
+          },
+        ],
+      }),
+    )
+    expect(report.counts.changed).toBe(0)
+    expect(report.counts.added).toBe(0)
+    expect(report.counts.removed).toBe(0)
+  })
 })

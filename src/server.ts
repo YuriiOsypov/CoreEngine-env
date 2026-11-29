@@ -7,6 +7,7 @@ import {
   deployWorkflow,
   diffWorkflow,
   expandRelatedEntities,
+  listProductionEntities,
   seedSandboxWorkflow,
   statusWorkflow,
 } from './workflows.js'
@@ -24,6 +25,11 @@ async function main(): Promise<void> {
   app.get('/api/status', async (_request, reply) => {
     const session = await openSession(config)
     return reply.send(await statusWorkflow(session))
+  })
+
+  app.get('/api/entities', async (_request, reply) => {
+    const session = await openSession(config)
+    return reply.send(await listProductionEntities(session))
   })
 
   app.post('/api/relations', async (request, reply) => {

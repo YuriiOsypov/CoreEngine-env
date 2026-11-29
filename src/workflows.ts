@@ -128,6 +128,26 @@ export async function deployWorkflow(
   return { applied: result.applied, report }
 }
 
+function entityApiName(row: Record<string, unknown>): string | null {
+  const name = row.apiName ?? row.api_name
+  if (typeof name !== 'string') return null
+  const trimmed = name.trim().toLowerCase()
+  return trimmed || null
+}
+
+/** Business objects available on production for seed selection. */
+export async function listProductionEntities(session: Session): Promise<{
+  entities: string[]
+}> {
+  const snap = await session.production.exportConfig()
+  const names = new Set<string>()
+  for (const row of snap.entities ?? []) {
+    const name = entityApiName(row)
+    if (name) names.add(name)
+  }
+  return { entities: [...names].sort() }
+}
+
 export async function expandRelatedEntities(
   session: Session,
   root: string,
