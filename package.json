@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
-  "description": "Sibling tool: seed sandbox from production, diff configuration, promote config-only to production",
+  "description": "EnvironmentEngine — sibling ops tool: seed sandbox from production, diff configuration, promote config-only to production",
   "bin": {
     "coreengine-env": "./dist/cli.js"
   },

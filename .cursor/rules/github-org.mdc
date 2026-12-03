@@ -1,0 +1,12 @@
+---
+description: Always use the YuriiOsypov GitHub account for remotes, links, and deploys
+alwaysApply: true
+---
+
+# GitHub account
+
+- Canonical owner is **`YuriiOsypov`** (two i’s): https://github.com/YuriiOsypov
+- Never push, create, or link repos under **`YuriOsipov`** (one i).
+- This repo (EnvironmentEngine product; GitHub name `CoreEngine-env`): `https://github.com/YuriiOsypov/CoreEngine-env.git`
+- CoreEngine: `https://github.com/YuriiOsypov/CoreEngine.git`
+- Before `gh repo create` / `git push`, confirm `git remote -v` and `gh auth status` use **YuriiOsypov**.

@@ -80,7 +80,7 @@ async function main(): Promise<void> {
   })
 
   await app.listen({ port: config.port, host: '127.0.0.1' })
-  console.log(`coreengine-env UI: http://127.0.0.1:${config.port}`)
+  console.log(`EnvironmentEngine UI: http://127.0.0.1:${config.port}`)
 }
 
 void main()

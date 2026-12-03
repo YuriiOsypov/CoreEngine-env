@@ -1,6 +1,8 @@
-# CoreEngine Environment Tool
+# EnvironmentEngine
 
-Sibling ops tool for [CoreEngine](../coreEngine). It talks to two BFF installs over the snapshot API. It never opens Postgres.
+Sibling ops tool for [CoreEngine](../coreEngine) (same family as ScheduleEngine / ArchiveEngine). Repo folder / GitHub name may remain **`CoreEngine-env`**; product name is **EnvironmentEngine**.
+
+It talks to two BFF installs over the snapshot API. It never opens Postgres. Snapshot apply/export stay in CoreEngine (`crm-bff`); this project only orchestrates seed / diff / config-only deploy.
 
 | Step | Direction | What moves |
 |------|-----------|------------|
@@ -13,7 +15,7 @@ Git domain packs (`supabase/domains/*`) remain the cold-start path. This tool is
 ## Setup
 
 ```bash
-cd ../coreEngine-env
+cd ../CoreEngine-env
 cp .env.example .env
 npm install
 ```
@@ -52,3 +54,5 @@ Use the UI to pick a root object, check related objects, seed the sandbox, compa
 - `POST /api/v1/snapshot/records`
 - `POST /api/v1/snapshot/records/import` (sandbox only)
 - `POST /api/v1/snapshot/apply` (configuration only; refuses `records`)
+
+CoreEngine docs: [`docs/environment-snapshot.md`](../coreEngine/docs/environment-snapshot.md).

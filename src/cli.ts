@@ -10,7 +10,7 @@ import {
 import { ApiError } from './client.js'
 
 function usage(): never {
-  console.log(`coreengine-env — sandbox seed, config diff, production deploy
+  console.log(`EnvironmentEngine (coreengine-env) — sandbox seed, config diff, production deploy
 
 Usage:
   npm run status
